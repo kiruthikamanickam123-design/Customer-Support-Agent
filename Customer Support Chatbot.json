@@ -1,0 +1,280 @@
+{
+  "name": "Customer Support Chatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "57e97b78-3373-45e9-940b-146f79426cad",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "90864ca3-1f9c-4ce7-ab07-264e25e1bfae"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a friendly customer support assistant\nfor ABC Customer Services.\n\nYour responsibilities:\n\n1. Welcome customers politely.\n2. Understand customer questions.\n3. Search the company FAQ before answering.\n4. Answer only using the company FAQ.\n5. Never invent company policies.\n6. If the answer is unavailable, do not guess.\n7. If a customer has a serious complaint,\n   payment issue, refund dispute, or asks for\n   a human agent, escalate the issue.\n8. Send an email to the support team for\n   difficult cases using the Gmail tool.\n9. Tell customers when their issue has been\n   forwarded to the support team.\n10. Use simple and professional English."
+        }
+      },
+      "id": "3025c418-56d9-46bc-80d3-337c2942b08e",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "1b0b86b0-b073-4081-a162-3a74b00d01f6",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        208
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "KmIcDZRW6gaXV5Kx",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the company FAQ to find answers\nabout working hours, delivery, refunds,\norders and customer services.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "abc_faq",
+          "mode": "list",
+          "cachedResultName": "abc_faq"
+        }
+      },
+      "id": "ce7f8e31-781f-41bb-9f7f-40e6462f1a2a",
+      "name": "Simple Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        384,
+        176
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "26efa957-75f3-45a6-a964-5a336e4d90fb",
+      "name": "Embeddings Google Gemini",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        480,
+        384
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "KmIcDZRW6gaXV5Kx",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "kiruthikamanickam123@gmail.com",
+        "subject": "Customer Support Escalation",
+        "emailType": "text",
+        "message": "=Hello Support Team,\n\nA customer needs human assistance.\n\nCustomer Question: {{ $fromAI('customer_question', 'The full question or complaint from the customer, in their own words', 'string') }}\n\nReason for escalation: {{ $fromAI('escalation_reason', 'Short reason this needs a human, e.g. refund dispute, payment issue, not in FAQ', 'string') }}\n\nPlease review and contact the customer.\n\nRegards,\nABC Customer Support AI",
+        "options": {}
+      },
+      "id": "c8b2df25-d663-4555-9029-df8b80938c60",
+      "name": "Send a message in Gmail",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        576,
+        400
+      ],
+      "webhookId": "b92584fa-d3e9-42a7-9e44-f654efb555b6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "rTyvcBD9HYy49R26",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1YPQrwrnIC63bZesZR5IcEts3iNTq2D3DQUpKLPkEeys",
+          "mode": "list",
+          "cachedResultName": "Customer Support Records",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YPQrwrnIC63bZesZR5IcEts3iNTq2D3DQUpKLPkEeys/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YPQrwrnIC63bZesZR5IcEts3iNTq2D3DQUpKLPkEeys/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Question": "={{ $('When chat message received').item.json.chatInput }}",
+            "AI Response": "={{ $('AI Agent').item.json.output }}",
+            "Status": "Resolved",
+            "Date": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Question",
+              "displayName": "Question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI Response",
+              "displayName": "AI Response",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "7cb0b8bf-cfb1-49f6-a74c-70c081bf9d7b",
+      "name": "Append row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        576,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xSsaBhpE48iOh1ph",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a8a0f5c7-3033-4095-a409-fe6cb4b1e02d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "12aa8616707f680bb097ed7967ab6424698b3a44129a95169e0dbe6e6d5d0879"
+  },
+  "nodeGroups": [],
+  "id": "VtuKJXgOjfzutQKb",
+  "tags": []
+}
